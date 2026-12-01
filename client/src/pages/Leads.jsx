@@ -26,9 +26,9 @@ function Pipeline({ rows, loading, ctx, edit }) {
     }
   };
 
-  if (loading) return <div className="grid gap-3 p-4 md:grid-cols-4 xl:grid-cols-7">{LEAD_STATUS.map((s) => <div key={s} className="h-80 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />)}</div>;
+  if (loading) return <div className="grid gap-3 p-4 md:grid-cols-4 xl:grid-cols-8">{LEAD_STATUS.map((s) => <div key={s} className="h-80 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />)}</div>;
   return (
-    <div className="grid gap-3 overflow-x-auto p-4 md:grid-cols-4 xl:grid-cols-7">
+    <div className="grid gap-3 overflow-x-auto p-4 md:grid-cols-4 xl:grid-cols-8">
       {LEAD_STATUS.map((status) => {
         const items = rows.filter((l) => l.status === status);
         const value = items.reduce((s, l) => s + (l.budget || 0), 0);

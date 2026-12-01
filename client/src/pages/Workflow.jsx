@@ -100,7 +100,7 @@ export default function Workflow() {
         <Card className="h-fit">
           <CardHeader title="Lead funnel" subtitle="Leads by status" />
           <div className="space-y-3 p-5">
-            {['New', 'Contacted', 'Site Visit', 'Estimation', 'Quoted', 'Won', 'Lost'].map((st) => {
+            {['New', 'Contacted', 'Site Visit', 'Design', 'Estimation', 'Quoted', 'Won', 'Lost'].map((st) => {
               const v = data.leadStatus.find((x) => x.name === st)?.value || 0;
               const max = Math.max(1, ...data.leadStatus.map((x) => x.value));
               return (

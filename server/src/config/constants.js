@@ -1,6 +1,6 @@
 export const PROJECT_TYPES = ['Construction', 'Interior', 'Renovation'];
 export const LEAD_SOURCES = ['Walk-in', 'Referral', 'Website', 'Social Media', 'Advertisement', 'Other'];
-export const LEAD_STATUS = ['New', 'Contacted', 'Site Visit', 'Estimation', 'Quoted', 'Won', 'Lost'];
+export const LEAD_STATUS = ['New', 'Contacted', 'Site Visit', 'Design', 'Estimation', 'Quoted', 'Won', 'Lost'];
 export const SITE_VISIT_STATUS = ['Scheduled', 'Completed', 'Cancelled'];
 export const BOQ_STATUS = ['Draft', 'Final'];
 export const QUOTATION_STATUS = ['Draft', 'Sent', 'Approved', 'Rejected', 'Revised', 'Converted'];
