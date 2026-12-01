@@ -1,7 +1,40 @@
 export const PROJECT_TYPES = ['Construction', 'Interior', 'Renovation'];
 export const LEAD_SOURCES = ['Walk-in', 'Referral', 'Website', 'Social Media', 'Advertisement', 'Other'];
-export const LEAD_STATUS = ['New', 'Contacted', 'Site Visit', 'Design', 'Estimation', 'Quoted', 'Won', 'Lost'];
-export const SITE_VISIT_STATUS = ['Scheduled', 'Completed', 'Cancelled'];
+export const LEAD_STATUS = [
+  'New Lead', 'Contacted', 'Follow-up Pending', 'Requirements Collected', 'Estimator Assigned',
+  'Quotation Prepared', 'Quotation Sent', 'Negotiation', 'Converted', 'Lost',
+];
+export const LEAD_CLOSED = ['Converted', 'Lost'];
+export const PROPERTY_TYPES = ['Apartment', 'Villa', 'Independent House', 'Row House', 'Office', 'Retail / Commercial', 'Other'];
+export const CALL_STATUS = ['Connected', 'Not Answered', 'Busy', 'Switched Off', 'Call Back Later', 'Wrong Number'];
+export const CUSTOMER_RESPONSE = ['Interested', 'Needs Time', 'Requested Quote', 'Price Concern', 'Not Interested', 'No Response'];
+export const SITE_VISIT_STATUS = ['Assigned', 'Accepted', 'Scheduled', 'In Progress', 'Measurements Completed', 'Pending Review', 'Completed', 'Cancelled'];
+
+/* ---------------- Design workflow ---------------- */
+export const PROJECT_STAGES = [
+  'New Lead', 'CRE Follow-up', 'Requirement Collection', 'Estimator Assignment', 'Estimation Preparation', 'Quotation Upload',
+  'Customer Review', 'Quotation Approval', 'Advance Payment Confirmation', 'Site Visit Assignment', 'Site Measurement Collection',
+  'Shared Measurement Access', 'Room-wise Designer Assignment', 'Design Upload', 'Design Review', 'Design Revision',
+  'Final Design Approval', 'Project Completion',
+];
+/** Stages grouped into the phases shown on the project stepper. */
+export const STAGE_PHASES = [
+  { label: 'Lead & requirements', stages: ['New Lead', 'CRE Follow-up', 'Requirement Collection'] },
+  { label: 'Estimation & quotation', stages: ['Estimator Assignment', 'Estimation Preparation', 'Quotation Upload', 'Customer Review'] },
+  { label: 'Approval & advance', stages: ['Quotation Approval', 'Advance Payment Confirmation'] },
+  { label: 'Site visit & measurements', stages: ['Site Visit Assignment', 'Site Measurement Collection', 'Shared Measurement Access'] },
+  { label: 'Design', stages: ['Room-wise Designer Assignment', 'Design Upload', 'Design Review', 'Design Revision'] },
+  { label: 'Completion', stages: ['Final Design Approval', 'Project Completion'] },
+];
+export const ESTIMATION_STATUS = ['Pending', 'In Progress', 'Completed', 'Reassigned'];
+export const QUOTE_STATUS = ['Pending', 'In Progress', 'Submitted', 'Under Review', 'Revision Requested', 'Approved', 'Rejected'];
+export const ADVANCE_STATUS = ['Pending', 'Partially Paid', 'Paid', 'Verified'];
+export const DESIGN_TASK_STATUS = ['Pending', 'In Progress', 'Under Review', 'Revision', 'Completed'];
+export const DESIGN_VERSION_STATUS = ['Draft', 'Submitted', 'Under Review', 'Revision Requested', 'Revised', 'Approved', 'Finalized'];
+export const DOC_GROUPS = [
+  'Customer Documents', 'Floor Plans', 'Reference Images', 'Quotations', 'Payment Receipts', 'Site Photos', 'Measurements',
+  'Initial Designs', 'Revised Designs', 'Final Designs', 'Other Documents',
+];
 export const BOQ_STATUS = ['Draft', 'Final'];
 export const QUOTATION_STATUS = ['Draft', 'Sent', 'Approved', 'Rejected', 'Revised', 'Converted'];
 export const PROJECT_STATUS = ['Planning', 'Ongoing', 'On Hold', 'Completed', 'Cancelled'];
@@ -26,9 +59,13 @@ export const BILL_STATUS = ['Draft', 'Issued', 'Partially Paid', 'Paid', 'Cancel
 export const PAYMENT_CATEGORIES = ['Client Receipt', 'Client Advance', 'Vendor Payment', 'Contractor Payment', 'Labour Wages', 'Salary', 'Salary Advance', 'Other Income', 'Other Payment'];
 export const PAYMENT_MODES = ['Cash', 'Bank Transfer', 'UPI', 'Cheque', 'Card'];
 export const EXPENSE_CATEGORIES = ['Transport', 'Equipment Rent', 'Site Expense', 'Food & Accommodation', 'Utilities', 'Permits & Fees', 'Miscellaneous'];
-export const ROOM_TYPES = ['Living Room', 'Master Bedroom', 'Bedroom', 'Kids Bedroom', 'Kitchen', 'Dining', 'Bathroom', 'Pooja Room', 'Office', 'Balcony', 'Foyer', 'Other'];
+export const ROOM_TYPES = ['Living Room', 'Master Bedroom', 'Bedroom', 'Kids Bedroom', 'Kitchen', 'Dining', 'Bathroom', 'Pooja Room', 'Office', 'Balcony', 'Foyer', 'Utility', 'Study', 'Other'];
 export const DESIGN_STATUS = ['Concept', 'In Design', 'Pending Approval', 'Approved', 'Changes Requested'];
-export const DOCUMENT_CATEGORIES = ['Site Photo', 'Before', 'After', 'Drawing', 'Floor Plan', '3D Design', 'Agreement', 'Invoice', 'Receipt', 'Approval', 'Other'];
+export const DOCUMENT_CATEGORIES = [
+  'Customer Document', 'Floor Plan', 'Reference Image', 'Quotation', 'Payment Receipt', 'Site Photo', 'Measurement',
+  'Initial Design', 'Revised Design', 'Final Design',
+  'Before', 'After', 'Drawing', '3D Design', 'Agreement', 'Invoice', 'Receipt', 'Approval', 'Other',
+];
 export const ACTIVITY_TYPES = ['Call', 'Meeting', 'WhatsApp', 'Email', 'Site Visit', 'Note'];
 export const TICKET_CATEGORIES = ['Complaint', 'Snag / Rework', 'Warranty', 'Service Request', 'Feedback'];
 export const TICKET_STATUS = ['Open', 'In Progress', 'Resolved', 'Closed'];
@@ -49,7 +86,13 @@ export const STATUS_TONE = {
   // generic
   New: 'blue', Draft: 'slate', Pending: 'amber', Approved: 'green', Rejected: 'red', Cancelled: 'slate', Closed: 'slate',
   // leads
-  Contacted: 'indigo', 'Site Visit': 'violet', Design: 'brand', Estimation: 'cyan', Quoted: 'amber', Won: 'green', Lost: 'red',
+  'New Lead': 'blue', Contacted: 'indigo', 'Follow-up Pending': 'amber', 'Requirements Collected': 'violet', 'Estimator Assigned': 'cyan',
+  'Quotation Prepared': 'brand', 'Quotation Sent': 'blue', Negotiation: 'amber', Converted: 'green', Lost: 'red',
+  'Site Visit': 'violet', Design: 'brand', Estimation: 'cyan', Quoted: 'amber', Won: 'green',
+  // design workflow
+  Assigned: 'blue', Accepted: 'indigo', 'Measurements Completed': 'cyan', 'Pending Review': 'amber', Reassigned: 'slate',
+  'Under Review': 'amber', 'Revision Requested': 'red', Revision: 'red', Finalized: 'green',
+  Connected: 'green', 'Not Answered': 'amber', Busy: 'amber', 'Switched Off': 'slate', 'Call Back Later': 'blue', 'Wrong Number': 'red',
   Scheduled: 'blue', Completed: 'green', Final: 'green',
   // quotations
   Sent: 'blue', Revised: 'slate', Converted: 'violet',

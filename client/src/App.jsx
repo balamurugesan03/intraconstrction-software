@@ -32,6 +32,14 @@ const Leaves = lazy(() => import('./pages/Leaves'));
 const PayrollView = lazy(() => import('./pages/PayrollView'));
 const Payslip = lazy(() => import('./pages/Payslip'));
 const MyHR = lazy(() => import('./pages/MyHR'));
+const LeadDetail = lazy(() => import('./pages/journey/LeadDetail'));
+const ProjectList = lazy(() => import('./pages/journey/ProjectList'));
+const ProjectWorkspace = lazy(() => import('./pages/journey/ProjectWorkspace'));
+const MyWork = lazy(() => import('./pages/journey/MyWork'));
+const CrmDashboard = lazy(() => import('./pages/journey/CrmDashboard'));
+
+// Field roles land on their mobile-first work list instead of the company dashboard
+const FIELD_ROLES = ['Designer', 'Site Supervisor', 'Estimator'];
 
 function Guard({ module, children }) {
   const { can } = useAuth();
@@ -44,7 +52,7 @@ function Guard({ module, children }) {
 const res = (config) => <Guard module={config.module}><ResourcePage key={config.key} config={config} /></Guard>;
 
 export default function App() {
-  const { user, loading } = useAuth();
+  const { user, loading, can } = useAuth();
   if (loading) return <div className="flex h-screen items-center justify-center"><PageLoader /></div>;
   if (!user) {
     return (
@@ -57,10 +65,15 @@ export default function App() {
     <Suspense fallback={<PageLoader />}>
       <Routes>
         <Route element={<AppLayout />}>
-          <Route index element={<Dashboard />} />
+          <Route index element={FIELD_ROLES.includes(user.role) && can('myWork', 'menu') ? <MyWork /> : <Dashboard />} />
+          <Route path="my-work" element={<Guard module="myWork"><MyWork /></Guard>} />
+          <Route path="crm-dashboard" element={<Guard module="crmDashboard"><CrmDashboard /></Guard>} />
+          <Route path="design-projects" element={<Guard module="journey"><ProjectList /></Guard>} />
+          <Route path="design-projects/:id" element={<Guard module="journey"><ProjectWorkspace /></Guard>} />
           <Route path="workflow" element={<Guard module="pipeline"><Workflow /></Guard>} />
 
           <Route path="leads" element={<Guard module="leads"><Leads /></Guard>} />
+          <Route path="leads/:id" element={<Guard module="leads"><LeadDetail /></Guard>} />
           <Route path="crm/activities" element={res(R.activities)} />
           <Route path="clients" element={res(R.clients)} />
           <Route path="clients/:id" element={<Guard module="clients"><ClientDetail /></Guard>} />

@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { autoCode, opts, ref } from './plugins.js';
 import {
-  PROJECT_TYPES, PROJECT_STATUS, TASK_STATUS, PRIORITIES, ROOM_TYPES, DESIGN_STATUS, DOCUMENT_CATEGORIES, UNITS,
+  PROJECT_TYPES, PROJECT_STATUS, TASK_STATUS, PRIORITIES, ROOM_TYPES, DESIGN_STATUS, DOCUMENT_CATEGORIES, UNITS, PROJECT_STAGES,
 } from '../config/constants.js';
 
 /* ---------------- Project ---------------- */
@@ -23,9 +23,24 @@ const projectSchema = new mongoose.Schema(
     quotation: ref('Quotation'),
     description: String,
     completedAt: Date,
+
+    /* ---- Design workflow (set when the project starts from a lead) ---- */
+    lead: ref('Lead'),
+    stage: { type: String, enum: PROJECT_STAGES },
+    stageHistory: [
+      { stage: String, from: String, by: ref('User'), at: { type: Date, default: Date.now }, reason: String, override: Boolean },
+    ],
+    // Customer approval of the quotation
+    approvedQuote: ref('QuoteVersion'),
+    approvalDate: Date,
+    approvedAmount: Number,
+    approvedBy: ref('User'),
+    approvalNotes: String,
   },
   opts,
 );
+projectSchema.index({ stage: 1 });
+projectSchema.index({ lead: 1 });
 projectSchema.pre('save', function () {
   if (this.isModified('status') && this.status === 'Completed') {
     this.completedAt = this.completedAt || new Date();
@@ -126,9 +141,28 @@ const roomSchema = new mongoose.Schema(
     ],
     approvedAt: Date,
     clientComments: String,
+
+    /* ---- Site measurement (shared by every designer on the project) ---- */
+    measure: {
+      length: Number,
+      width: Number,
+      height: Number,
+      unit: { type: String, enum: ['ft', 'in', 'm', 'mm'], default: 'ft' },
+      walls: String,
+      doors: String,
+      windows: String,
+      electrical: String,
+      plumbing: String,
+      notes: String,
+    },
+    photos: [String],
+    measuredBy: ref('User'),
+    measuredAt: Date,
+    sortOrder: { type: Number, default: 0 },
   },
   opts,
 );
+roomSchema.index({ project: 1, sortOrder: 1 });
 roomSchema.virtual('furnitureCost').get(function () {
   return (this.furniture || []).reduce((s, f) => s + (f.quantity || 0) * (f.cost || 0), 0);
 });
@@ -138,9 +172,12 @@ export const Room = mongoose.model('Room', roomSchema);
 const documentSchema = new mongoose.Schema(
   {
     project: ref('Project'),
+    lead: ref('Lead'),
     room: ref('Room'),
     title: { type: String, required: true },
     category: { type: String, enum: DOCUMENT_CATEGORIES, default: 'Site Photo' },
+    // Uploading a document with the same title & category again adds a new version; old ones are kept
+    version: { type: Number, default: 1 },
     fileUrl: { type: String, required: true },
     fileName: String,
     mimeType: String,

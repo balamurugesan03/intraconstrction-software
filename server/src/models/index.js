@@ -9,6 +9,7 @@ export * from './workforce.js';
 export * from './finance.js';
 export * from './crm.js';
 export * from './hr.js';
+export * from './journey.js';
 
 /* Single-document company settings (letterhead for quotations / invoices) */
 const settingSchema = new mongoose.Schema(
@@ -22,6 +23,13 @@ const settingSchema = new mongoose.Schema(
     gstin: { type: String, default: '' },
     bankDetails: { type: String, default: '' },
     currency: { type: String, default: 'INR' },
+    // Design workflow rules (Super Admin): what must be true before a site visit can be assigned
+    workflow: {
+      requireQuoteApproval: { type: Boolean, default: true },
+      requireVerifiedAdvance: { type: Boolean, default: true },
+      // Minimum verified advance as % of the approved quotation amount (0 = any verified amount)
+      minAdvancePercent: { type: Number, default: 0, min: 0, max: 100 },
+    },
   },
   opts,
 );

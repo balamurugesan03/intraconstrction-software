@@ -71,7 +71,7 @@ export const leads = {
   emptyText: 'Add your first enquiry to start the Lead → Project flow.',
   card: (r) => ({
     title: r.name, sub: [r.code, r.phone, r.location].filter(Boolean).join(' · '), status: r.status, amount: r.budget && money(r.budget),
-    meta: [r.projectType, r.source, r.assignedTo?.name, r.followUpDate && `${overdue(r.followUpDate) && !['Won', 'Lost'].includes(r.status) ? '⚠ ' : ''}Follow-up ${fmtDate(r.followUpDate, 'dd MMM')}`],
+    meta: [r.projectType, r.source, r.assignedTo?.name, r.followUpDate && `${overdue(r.followUpDate) && !C.LEAD_CLOSED.includes(r.status) ? '⚠ ' : ''}Follow-up ${fmtDate(r.followUpDate, 'dd MMM')}`],
   }),
   filters: [
     { name: 'status', label: 'Status', options: C.LEAD_STATUS },
@@ -88,7 +88,7 @@ export const leads = {
     { name: 'location', label: 'Site location', section: 'Requirement' },
     { name: 'requirement', label: 'Requirement', type: 'textarea', section: 'Requirement' },
     { name: 'source', label: 'Source', type: 'select', options: C.LEAD_SOURCES, default: 'Walk-in', section: 'Follow-up' },
-    { name: 'status', label: 'Status', type: 'select', options: C.LEAD_STATUS, default: 'New', section: 'Follow-up' },
+    { name: 'status', label: 'Status', type: 'select', options: C.LEAD_STATUS, default: 'New Lead', section: 'Follow-up' },
     { name: 'assignedTo', label: 'Assigned to', type: 'ref', ref: REF.staff, section: 'Follow-up' },
     { name: 'followUpDate', label: 'Next follow-up', type: 'date', section: 'Follow-up' },
     { name: 'lostReason', label: 'Reason lost', placeholder: 'Price, timeline, went with competitor…', showIf: (v) => v.status === 'Lost', section: 'Follow-up' },
@@ -96,11 +96,11 @@ export const leads = {
   ],
   rowActions: (r, ctx) => [
     r.phone && { label: `Call ${r.phone}`, icon: 'call-outline', onClick: () => ctx.call(r.phone) },
-    ctx.can('activities', 'edit') && !['Won', 'Lost'].includes(r.status) && { label: 'Log call / follow-up', icon: 'chatbubbles-outline', onClick: () => ctx.nav(`/crm/activities?create=1&lead=${r._id}`) },
+    ctx.can('activities', 'edit') && !C.LEAD_CLOSED.includes(r.status) && { label: 'Log call / follow-up', icon: 'chatbubbles-outline', onClick: () => ctx.nav(`/crm/activities?create=1&lead=${r._id}`) },
     !r.client && ctx.can('clients', 'edit') && { label: 'Convert to client', icon: 'person-add-outline', onClick: () => go(ctx, `/leads/${r._id}/convert`, null, 'Client created from lead') },
     ctx.can('siteVisits', 'edit') && { label: 'Schedule site visit', icon: 'calendar-outline', onClick: () => ctx.nav(`/site-visits?create=1&lead=${r._id}`) },
     r.client && ctx.can('boq', 'edit') && { label: 'Prepare BOQ', icon: 'calculator-outline', onClick: () => ctx.nav(`/boq?create=1&lead=${r._id}&client=${r.client._id || r.client}&projectType=${r.projectType}`) },
-    !['Won', 'Lost'].includes(r.status) && ctx.can('leads', 'edit') && { label: 'Mark as lost', icon: 'close-circle-outline', danger: true, onClick: () => ctx.action.mutate({ url: `/leads/${r._id}`, method: 'put', body: { status: 'Lost' }, success: 'Lead marked lost' }) },
+    !C.LEAD_CLOSED.includes(r.status) && ctx.can('leads', 'edit') && { label: 'Mark as lost', icon: 'close-circle-outline', danger: true, onClick: () => ctx.action.mutate({ url: `/leads/${r._id}`, method: 'put', body: { status: 'Lost' }, success: 'Lead marked lost' }) },
   ],
   related: (r) => [
     { label: 'Follow-ups', path: `/crm/activities?lead=${r._id}`, module: 'activities' },

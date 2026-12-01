@@ -2,7 +2,7 @@ import {
   LayoutDashboard, Workflow, Target, Contact, MapPin, Calculator, FileText, FolderKanban, ListChecks, ClipboardList,
   Sofa, Images, Package, Boxes, ClipboardPlus, Store, Send, ShoppingCart, HardHat, CalendarCheck, Briefcase, Ruler,
   Receipt, Wallet, Banknote, BarChart3, Bell, Users, Settings, MessageSquare, LifeBuoy, IdCard, CalendarClock, CalendarOff,
-  FileSpreadsheet, HandCoins, UserRound,
+  FileSpreadsheet, HandCoins, UserRound, Gauge, Layers, Smartphone,
 } from 'lucide-react';
 
 export const NAV = [
@@ -11,6 +11,14 @@ export const NAV = [
     items: [
       { to: '/', label: 'Dashboard', icon: LayoutDashboard, module: 'dashboard', end: true },
       { to: '/workflow', label: 'Business Flow', icon: Workflow, module: 'pipeline' },
+    ],
+  },
+  {
+    group: 'Design Workflow',
+    items: [
+      { to: '/my-work', label: 'My Work', icon: Smartphone, module: 'myWork' },
+      { to: '/crm-dashboard', label: 'Workflow Dashboard', icon: Gauge, module: 'crmDashboard' },
+      { to: '/design-projects', label: 'Design Projects', icon: Layers, module: 'journey' },
     ],
   },
   {

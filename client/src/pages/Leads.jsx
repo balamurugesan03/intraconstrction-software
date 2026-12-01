@@ -6,11 +6,11 @@ import { Segmented, Badge, Avatar } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useLocalStorage } from '../lib/hooks';
 import { put, toastError } from '../lib/api';
-import { LEAD_STATUS, STATUS_TONE } from '../lib/constants';
+import { LEAD_STATUS, LEAD_CLOSED, STATUS_TONE } from '../lib/constants';
 import { fmtDate, moneyShort, cn } from '../lib/format';
 
 /** Sales pipeline: drag a lead to move it through the funnel. */
-function Pipeline({ rows, loading, ctx, edit }) {
+function Pipeline({ rows, loading, ctx }) {
   const { can } = useAuth();
   const [drag, setDrag] = useState(null);
   const [over, setOver] = useState(null);
@@ -26,9 +26,9 @@ function Pipeline({ rows, loading, ctx, edit }) {
     }
   };
 
-  if (loading) return <div className="grid gap-3 p-4 md:grid-cols-4 xl:grid-cols-8">{LEAD_STATUS.map((s) => <div key={s} className="h-80 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />)}</div>;
+  if (loading) return <div className="grid gap-3 p-4 md:grid-cols-5 xl:grid-cols-10">{LEAD_STATUS.map((s) => <div key={s} className="h-80 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />)}</div>;
   return (
-    <div className="grid gap-3 overflow-x-auto p-4 md:grid-cols-4 xl:grid-cols-8">
+    <div className="flex gap-3 overflow-x-auto p-4">
       {LEAD_STATUS.map((status) => {
         const items = rows.filter((l) => l.status === status);
         const value = items.reduce((s, l) => s + (l.budget || 0), 0);
@@ -37,7 +37,7 @@ function Pipeline({ rows, loading, ctx, edit }) {
             onDragOver={(e) => { if (canEdit) { e.preventDefault(); setOver(status); } }}
             onDragLeave={() => setOver(null)}
             onDrop={() => { setOver(null); if (drag) move(drag, status); setDrag(null); }}
-            className={cn('flex min-h-64 flex-col rounded-xl bg-slate-50 p-2 transition dark:bg-slate-800/30', over === status && 'ring-2 ring-brand-400')}>
+            className={cn('flex min-h-64 w-56 shrink-0 flex-col rounded-xl bg-slate-50 p-2 transition dark:bg-slate-800/30', over === status && 'ring-2 ring-brand-400')}>
             <div className="px-2 py-2">
               <div className="flex items-center gap-2">
                 <Badge tone={STATUS_TONE[status]} dot>{status}</Badge>
@@ -47,15 +47,15 @@ function Pipeline({ rows, loading, ctx, edit }) {
             </div>
             <div className="flex-1 space-y-2">
               {items.map((l) => {
-                const late = l.followUpDate && new Date(l.followUpDate) < new Date(new Date().toDateString()) && !['Won', 'Lost'].includes(l.status);
+                const late = l.followUpDate && new Date(l.followUpDate) < new Date(new Date().toDateString()) && !LEAD_CLOSED.includes(l.status);
                 return (
-                  <div key={l._id} draggable={canEdit} onDragStart={() => setDrag(l)} onClick={() => canEdit && edit(l)}
+                  <div key={l._id} draggable={canEdit} onDragStart={() => setDrag(l)} onClick={() => ctx.nav(`/leads/${l._id}`)}
                     className={cn('cursor-pointer rounded-lg border border-slate-200 bg-white p-3 shadow-sm transition hover:border-brand-300 hover:shadow dark:border-slate-700 dark:bg-slate-900', drag?._id === l._id && 'opacity-50')}>
                     <p className="text-sm leading-snug font-medium">{l.name}</p>
                     <p className="mt-0.5 truncate text-xs text-slate-500">{l.code} · {l.projectType}{l.location ? ` · ${l.location}` : ''}</p>
                     {l.budget > 0 && <p className="mt-1 text-xs font-semibold text-slate-700 dark:text-slate-300">{moneyShort(l.budget)}</p>}
                     <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
-                      {l.followUpDate && !['Won', 'Lost'].includes(l.status)
+                      {l.followUpDate && !LEAD_CLOSED.includes(l.status)
                         ? <span className={cn('flex items-center gap-1', late && 'font-medium text-red-600')}><CalendarDays className="size-3.5" />{fmtDate(l.followUpDate, 'dd MMM')}</span>
                         : <a href={`tel:${l.phone}`} onClick={(e) => e.stopPropagation()} className="flex items-center gap-1 hover:text-brand-600"><Phone className="size-3.5" />{l.phone}</a>}
                       {l.assignedTo && <Avatar name={l.assignedTo.name} className="size-5 text-[9px]" />}

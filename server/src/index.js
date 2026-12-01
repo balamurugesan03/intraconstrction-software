@@ -17,6 +17,8 @@ import reportRoutes from './routes/reports.routes.js';
 import notificationRoutes from './routes/notifications.routes.js';
 import crmRoutes from './routes/crm.routes.js';
 import hrRoutes from './routes/hr.routes.js';
+import journeyRoutes from './routes/journey.routes.js';
+import { runMigrations } from './services/migrate.js';
 import { notFound, errorHandler } from './middleware/error.js';
 
 const isProd = process.env.NODE_ENV === 'production';
@@ -41,7 +43,7 @@ app.use(`${BASE}/uploads`, express.static(path.resolve('uploads'), { maxAge: '7d
 app.get(`${BASE}/api/health`, (_req, res) => res.json({ ok: true, db: mongoose.connection.readyState === 1 }));
 
 // coreRoutes registers /auth/login (public) and then applies `protect` to everything after it
-app.use(`${BASE}/api`, coreRoutes, salesRoutes, projectRoutes, inventoryRoutes, workforceRoutes, financeRoutes, crmRoutes, hrRoutes, dashboardRoutes, reportRoutes, notificationRoutes);
+app.use(`${BASE}/api`, coreRoutes, salesRoutes, projectRoutes, inventoryRoutes, workforceRoutes, financeRoutes, crmRoutes, hrRoutes, journeyRoutes, dashboardRoutes, reportRoutes, notificationRoutes);
 
 // Serve the built React app (client/dist) with SPA fallback
 const clientDist = path.resolve('../client/dist');
@@ -62,8 +64,9 @@ app.use(errorHandler);
 const PORT = process.env.PORT || 5000;
 mongoose
   .connect(process.env.MONGO_URI)
-  .then(() => {
+  .then(async () => {
     console.log('✔ MongoDB connected');
+    await runMigrations();
     app.listen(PORT, () => console.log(`✔ Server running on http://localhost:${PORT}${BASE || '/'}`));
   })
   .catch((err) => {

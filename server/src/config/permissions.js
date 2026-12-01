@@ -46,7 +46,7 @@ export const PERMISSIONS = {
   leads: { view: [PM, EST, DES, CRE, MKT, SAL], edit: [PM, EST, CRE, MKT, SAL] },
   activities: { view: [PM, EST, DES, ACC, CRE, MKT, SAL], edit: [PM, EST, DES, CRE, MKT, SAL] },
   clients: { view: [PM, EST, ACC, DES, SE, CRE, SAL], edit: [PM, EST, ACC, CRE, SAL] },
-  siteVisits: { view: [PM, EST, SE, DES, CRE, SAL], edit: [PM, EST, SE, DES, CRE, SAL] },
+  siteVisits: { view: [PM, EST, SE, SS, DES, CRE, SAL], edit: [PM, SE, SS, DES, CRE, SAL] },
   boq: { view: [PM, EST, ACC], edit: [PM, EST] },
   quotations: { view: [PM, EST, ACC, CLI, CRE, SAL], edit: [PM, EST] },
   projects: { view: [...STAFF, CON, CLI], edit: [PM] },
@@ -76,7 +76,40 @@ export const PERMISSIONS = {
   leaves: { view: [...STAFF], edit: [...STAFF] },
   payroll: { view: [HR, ACC], edit: [HR, ACC] },
   advances: { view: [HR, ACC], edit: [HR, ACC] },
+
+  /* ---- Design workflow: lead -> requirements -> estimation -> approval & advance -> site visit -> measurements -> designs ----
+   * Module access decides who may open each area. The workflow routes also check the person's assignment
+   * (an Estimator only sees projects assigned to them, a Designer only uploads designs for rooms assigned to them…)
+   * and the roles allowed for each action (WORKFLOW_ACTIONS below). */
+  journey: { view: [PM, EST, DES, SS, SE, ACC, CRE, SAL], edit: [PM, EST, DES, SS, SE, ACC, CRE, SAL] },
+  crmDashboard: { view: [PM, ACC, CRE, SAL], edit: [] },
+  myWork: { view: [EST, DES, SS, SE], edit: [] },
 };
+
+/**
+ * Who may perform each workflow action (Super Admin and Admin always may).
+ * Assignment checks (e.g. "only the assigned estimator") are applied on top of this in the routes.
+ */
+export const WORKFLOW_ACTIONS = {
+  editLead: [CRE, SAL, MKT, PM],
+  logFollowUp: [CRE, SAL, MKT, PM],
+  editRequirements: [CRE, SAL, PM],
+  assignEstimator: [CRE],
+  updateEstimation: [EST],
+  uploadQuotation: [EST],
+  decideQuotation: [CRE, SAL, PM],
+  recordPayment: [CRE, SAL, ACC],
+  verifyPayment: [ACC],
+  assignSiteVisit: [CRE],
+  updateSiteVisit: [DES, SS, SE],
+  editMeasurements: [DES, SS, SE],
+  assignDesign: [PM],
+  uploadDesign: [DES],
+  reviewDesign: [PM],
+  uploadDocument: [CRE, SAL, PM, EST, DES, SS, SE, ACC],
+  completeProject: [PM],
+};
+export const canDo = (role, action) => role === 'Super Admin' || role === 'Admin' || (WORKFLOW_ACTIONS[action] || []).includes(role);
 
 /**
  * Sidebar menu per role: the modules each role works with day to day.
@@ -88,22 +121,22 @@ export const PERMISSIONS = {
 export const ROLE_MENU = {
   Admin: Object.keys(PERMISSIONS).filter((m) => m !== 'users'),
   [PM]: [
-    'dashboard', 'pipeline', 'leads', 'activities', 'clients', 'siteVisits', 'boq', 'quotations',
+    'dashboard', 'crmDashboard', 'journey', 'pipeline', 'leads', 'activities', 'clients', 'siteVisits', 'boq', 'quotations',
     'projects', 'tasks', 'dailyReports', 'rooms', 'documents', 'tickets',
     'materialRequests', 'stock', 'purchaseOrders',
     'workers', 'attendance', 'subcontractors', 'workOrders', 'measurements',
     'bills', 'payments', 'expenses', 'reports', 'leaves',
   ],
   [SE]: [
-    'dashboard', 'projects', 'tasks', 'dailyReports', 'siteVisits', 'documents', 'tickets',
+    'dashboard', 'myWork', 'journey', 'projects', 'tasks', 'dailyReports', 'siteVisits', 'documents', 'tickets',
     'materialRequests', 'stock', 'workers', 'attendance', 'measurements', 'expenses', 'leaves',
   ],
   [SS]: [
-    'dashboard', 'projects', 'tasks', 'dailyReports', 'documents', 'tickets',
+    'dashboard', 'myWork', 'journey', 'siteVisits', 'projects', 'tasks', 'dailyReports', 'documents', 'tickets',
     'materialRequests', 'stock', 'workers', 'attendance', 'leaves',
   ],
   [EST]: [
-    'dashboard', 'pipeline', 'leads', 'activities', 'clients', 'siteVisits', 'boq', 'quotations',
+    'dashboard', 'myWork', 'journey', 'pipeline', 'leads', 'activities', 'clients', 'siteVisits', 'boq', 'quotations',
     'projects', 'materials', 'measurements', 'reports', 'leaves',
   ],
   [PUR]: [
@@ -111,22 +144,22 @@ export const ROLE_MENU = {
     'bills', 'reports', 'leaves',
   ],
   [ACC]: [
-    'dashboard', 'clients', 'quotations', 'projects', 'purchaseOrders', 'vendors',
+    'dashboard', 'crmDashboard', 'journey', 'clients', 'quotations', 'projects', 'purchaseOrders', 'vendors',
     'bills', 'payments', 'expenses', 'payroll', 'advances', 'reports', 'leaves',
   ],
-  [DES]: ['dashboard', 'leads', 'activities', 'clients', 'siteVisits', 'projects', 'tasks', 'rooms', 'documents', 'tickets', 'leaves'],
+  [DES]: ['dashboard', 'myWork', 'journey', 'leads', 'activities', 'clients', 'siteVisits', 'projects', 'tasks', 'rooms', 'documents', 'tickets', 'leaves'],
   [STO]: ['dashboard', 'projects', 'stock', 'materialRequests', 'purchaseOrders', 'vendors', 'materials', 'reports', 'leaves'],
   [HR]: ['dashboard', 'employees', 'staffAttendance', 'leaves', 'payroll', 'advances'],
   // Customer Relationship Executive: owns the client relationship from enquiry to handover and after-sales tickets.
   [CRE]: [
-    'dashboard', 'pipeline', 'leads', 'activities', 'clients', 'siteVisits', 'quotations',
+    'dashboard', 'crmDashboard', 'journey', 'pipeline', 'leads', 'activities', 'clients', 'siteVisits', 'quotations',
     'projects', 'dailyReports', 'documents', 'tickets', 'leaves',
   ],
   // Marketing Promoter: generates and follows up new leads.
   [MKT]: ['dashboard', 'leads', 'activities', 'documents', 'leaves'],
   // Sales Executive: converts leads into clients and follows quotations through to closure.
   [SAL]: [
-    'dashboard', 'pipeline', 'leads', 'activities', 'clients', 'siteVisits', 'quotations',
+    'dashboard', 'crmDashboard', 'journey', 'pipeline', 'leads', 'activities', 'clients', 'siteVisits', 'quotations',
     'projects', 'documents', 'leaves',
   ],
   [CON]: ['dashboard', 'projects', 'tasks', 'workOrders', 'measurements', 'bills', 'documents'],

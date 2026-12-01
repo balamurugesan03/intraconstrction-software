@@ -2,30 +2,39 @@ import mongoose from 'mongoose';
 import { autoCode, opts, ref } from './plugins.js';
 import { round2 } from '../utils/helpers.js';
 import {
-  PROJECT_TYPES, LEAD_SOURCES, LEAD_STATUS, SITE_VISIT_STATUS, BOQ_STATUS, QUOTATION_STATUS, UNITS,
+  PROJECT_TYPES, LEAD_SOURCES, LEAD_STATUS, SITE_VISIT_STATUS, BOQ_STATUS, QUOTATION_STATUS, UNITS, PROPERTY_TYPES, PRIORITIES,
 } from '../config/constants.js';
 
 /* ---------------- Lead ---------------- */
 const leadSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
-    phone: { type: String, required: true },
-    email: String,
+    phone: { type: String, required: true, trim: true },
+    whatsapp: { type: String, trim: true },
+    email: { type: String, trim: true, lowercase: true },
     company: String,
+    siteAddress: String,
+    propertyType: { type: String, enum: PROPERTY_TYPES },
+    floorPlans: [String],
+    referenceImages: [String],
     source: { type: String, enum: LEAD_SOURCES, default: 'Walk-in' },
     projectType: { type: String, enum: PROJECT_TYPES, default: 'Interior' },
     requirement: String,
     location: String,
     budget: Number,
-    status: { type: String, enum: LEAD_STATUS, default: 'New' },
+    status: { type: String, enum: LEAD_STATUS, default: 'New Lead' },
     followUpDate: Date,
     lostReason: String,
     assignedTo: ref('User'),
     client: ref('Client'),
+    // Design-workflow project created once requirements are collected
+    project: ref('Project'),
     notes: String,
   },
   opts,
 );
+leadSchema.index({ status: 1, followUpDate: 1 });
+leadSchema.index({ phone: 1 });
 autoCode(leadSchema, 'LD');
 export const Lead = mongoose.model('Lead', leadSchema);
 
@@ -52,9 +61,20 @@ const siteVisitSchema = new mongoose.Schema(
   {
     lead: ref('Lead'),
     client: ref('Client'),
+    project: ref('Project'),
     date: { type: Date, required: true },
+    time: String,
     address: String,
     visitedBy: ref('User'),
+    // Design workflow: several designers and supervisors can be sent to the same visit
+    designers: [ref('User')],
+    supervisors: [ref('User')],
+    acceptedBy: [{ user: ref('User'), at: { type: Date, default: Date.now } }],
+    instructions: String,
+    priority: { type: String, enum: PRIORITIES, default: 'Medium' },
+    assignmentNotes: String,
+    assignedBy: ref('User'),
+    completedAt: Date,
     requirement: String,
     observations: String,
     measurements: String,
@@ -63,6 +83,9 @@ const siteVisitSchema = new mongoose.Schema(
   },
   opts,
 );
+siteVisitSchema.index({ project: 1 });
+siteVisitSchema.index({ designers: 1 });
+siteVisitSchema.index({ supervisors: 1 });
 autoCode(siteVisitSchema, 'SV');
 export const SiteVisit = mongoose.model('SiteVisit', siteVisitSchema);
 

@@ -77,7 +77,8 @@ router.get('/settings', async (_req, res) => {
   res.json((await Setting.findOne({ key: 'company' })) || (await Setting.create({ key: 'company' })));
 });
 router.put('/settings', allowRoles(), async (req, res) => {
-  const { _id, key, ...rest } = req.body;
+  // Workflow rules are changed only through PUT /journey/settings (Super Admin)
+  const { _id, key, workflow, ...rest } = req.body;
   res.json(await Setting.findOneAndUpdate({ key: 'company' }, rest, { new: true, upsert: true }));
 });
 
@@ -86,7 +87,7 @@ const storage = multer.diskStorage({
   destination: 'uploads',
   filename: (_req, file, cb) => cb(null, `${Date.now()}-${crypto.randomBytes(4).toString('hex')}${path.extname(file.originalname).toLowerCase()}`),
 });
-const ALLOWED = /^(image\/|video\/|application\/pdf|application\/(msword|vnd\.)|text\/plain|application\/zip|application\/octet-stream)/;
+const ALLOWED = /^(image\/|video\/|application\/pdf|application\/(msword|vnd\.)|text\/(plain|csv)|application\/zip|application\/octet-stream)/;
 const upload = multer({
   storage,
   limits: { fileSize: 20 * 1024 * 1024 },

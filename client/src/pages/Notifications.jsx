@@ -1,9 +1,13 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { CheckCheck, Inbox } from 'lucide-react';
+import { post } from '../lib/api';
+import { Button, CardHeader } from '../components/ui';
 import { Bell, ListChecks, Wallet, PackageX, Flag, FileCheck2, ShoppingCart, PhoneCall, Ruler, Sofa, ChevronRight } from 'lucide-react';
 import { useApi } from '../lib/hooks';
 import { Card, PageHeader, PageLoader, EmptyState, Badge } from '../components/ui';
-import { fmtDate, cn } from '../lib/format';
+import { fmtDate, cn, ago } from '../lib/format';
 
 const ICON = { task: ListChecks, bill: Wallet, stock: PackageX, deadline: Flag, quote: FileCheck2, design: Sofa, mr: ShoppingCart, po: ShoppingCart, lead: PhoneCall, mb: Ruler };
 const SEV = { high: 'border-l-red-500', medium: 'border-l-amber-400', low: 'border-l-slate-300 dark:border-l-slate-600' };
@@ -12,7 +16,19 @@ const SEV_ICON = { high: 'bg-red-50 text-red-600 dark:bg-red-500/10', medium: 'b
 export default function Notifications() {
   const { data, isLoading } = useApi('/notifications');
   const [cat, setCat] = useState('All');
+  const qc = useQueryClient();
+  const nav = useNavigate();
   if (isLoading) return <PageLoader />;
+  const inbox = data?.inbox || [];
+  const open = async (n) => {
+    if (!n.read) await post(`/notifications/${n._id}/read`).catch(() => {});
+    qc.invalidateQueries({ queryKey: ['/notifications'] });
+    if (n.link) nav(n.link);
+  };
+  const readAll = async () => {
+    await post('/notifications/read-all');
+    qc.invalidateQueries({ queryKey: ['/notifications'] });
+  };
   const items = data?.items || [];
   const cats = ['All', ...new Set(items.map((i) => i.category))];
   const shown = cat === 'All' ? items : items.filter((i) => i.category === cat);
@@ -20,6 +36,26 @@ export default function Notifications() {
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader title="Notifications & Follow-ups" description="Live alerts generated from your data — task reminders, payment dues, material shortage, deadlines, pending approvals and follow-ups." />
+      {inbox.length > 0 && (
+        <Card className="mb-6 overflow-hidden">
+          <CardHeader title="Inbox" subtitle={`${data.unread} unread · assignments, uploads and approvals`} icon={Inbox}
+            action={data.unread > 0 && <Button size="sm" variant="ghost" icon={CheckCheck} onClick={readAll}>Mark all read</Button>} />
+          <ul className="max-h-[28rem] divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
+            {inbox.map((n) => (
+              <li key={n._id}>
+                <button type="button" onClick={() => open(n)} className={cn('flex w-full items-start gap-3 px-5 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/40', !n.read && 'bg-brand-50/50 dark:bg-brand-500/5')}>
+                  <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-brand-500')} />
+                  <span className="min-w-0 flex-1">
+                    <span className={cn('block truncate text-sm', !n.read && 'font-semibold')}>{n.title}</span>
+                    {n.message && <span className="block truncate text-xs text-slate-500">{n.message}</span>}
+                  </span>
+                  <span className="shrink-0 text-xs text-slate-400">{n.by?.name ? `${n.by.name} · ` : ''}{ago(n.createdAt)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <div className="mb-4 flex flex-wrap gap-2">
         {cats.map((c) => {
           const n = c === 'All' ? items.length : items.filter((i) => i.category === c).length;

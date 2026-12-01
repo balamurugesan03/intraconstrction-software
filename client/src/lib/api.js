@@ -28,9 +28,23 @@ export const post = (url, body) => api.post(url, body).then((r) => r.data);
 export const put = (url, body) => api.put(url, body).then((r) => r.data);
 export const del = (url) => api.delete(url).then((r) => r.data);
 
-export async function uploadFiles(files) {
-  const fd = new FormData();
-  for (const f of files) fd.append('files', f);
-  const { data } = await api.post('/uploads', fd);
-  return data.files;
+/** Uploads files (max 10 per request, 20 MB each). onProgress receives 0–100. */
+export async function uploadFiles(files, onProgress) {
+  const out = [];
+  const list = [...files];
+  const total = list.reduce((s, f) => s + (f.size || 0), 0) || 1;
+  let done = 0;
+  for (let i = 0; i < list.length; i += 10) {
+    const chunk = list.slice(i, i + 10);
+    const fd = new FormData();
+    for (const f of chunk) fd.append('files', f);
+    const size = chunk.reduce((s, f) => s + (f.size || 0), 0);
+    const { data } = await api.post('/uploads', fd, {
+      onUploadProgress: (e) => onProgress?.(Math.min(99, Math.round(((done + (e.loaded / (e.total || 1)) * size) / total) * 100))),
+    });
+    done += size;
+    out.push(...data.files);
+  }
+  onProgress?.(100);
+  return out;
 }

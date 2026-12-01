@@ -67,7 +67,8 @@ export default function AppLayout() {
   const nav = useNavigate();
   const loc = useLocation();
   const { data: notes } = useApi('/notifications', undefined, { refetchInterval: 120_000 });
-  const high = notes?.items?.filter((n) => n.severity === 'high').length || 0;
+  const high = (notes?.items?.filter((n) => n.severity === 'high').length || 0) + (notes?.unread || 0);
+  const count = (notes?.total || 0) + (notes?.unread || 0);
 
   useEffect(() => setMobile(false), [loc.pathname]);
   useEffect(() => {
@@ -111,9 +112,9 @@ export default function AppLayout() {
             </button>
             <Link to="/notifications" className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white" title="Notifications">
               <Bell className="size-5" />
-              {notes?.total > 0 && (
+              {count > 0 && (
                 <span className={cn('absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-slate-950', high ? 'bg-red-500' : 'bg-brand-500')}>
-                  {notes.total > 99 ? '99+' : notes.total}
+                  {count > 99 ? '99+' : count}
                 </span>
               )}
             </Link>

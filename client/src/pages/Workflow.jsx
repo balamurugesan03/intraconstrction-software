@@ -7,15 +7,16 @@ import {
 import { useApi } from '../lib/hooks';
 import { Card, CardHeader, PageHeader, PageLoader, StatCard } from '../components/ui';
 import { moneyShort, cn } from '../lib/format';
+import { LEAD_STATUS } from '../lib/constants';
 
 const STEPS = [
-  { key: 'leads', title: 'Lead', icon: Target, to: '/leads', how: 'Capture enquiry with requirement, budget & follow-up date.' },
-  { key: 'followups', title: 'Follow-ups', icon: MessageSquare, to: '/crm/activities?status=Open', how: 'Lead ⋯ → “Log call / follow-up”. Next date drives reminders.' },
-  { key: 'clients', title: 'Client', icon: Contact, to: '/clients', how: 'Lead ⋯ → “Convert to client”. Client 360° shows the whole relationship.' },
-  { key: 'visits', title: 'Site Visit', icon: MapPin, to: '/site-visits', how: 'Lead ⋯ → “Schedule site visit”. Record measurements & photos.' },
-  { key: 'boq', title: 'Estimation / BOQ', icon: Calculator, to: '/boq', how: 'Site visit ⋯ → “Prepare BOQ”. Material + labour rates + margin.' },
-  { key: 'quotes', title: 'Quotation', icon: FileText, to: '/quotations', how: 'BOQ ⋯ → “Create quotation”. Discount, GST, versions.' },
-  { key: 'approved', title: 'Client Approval', icon: BadgeCheck, to: '/quotations?status=Approved', how: 'Send → client approves (portal) or record approval.' },
+  { key: 'leads', title: 'Lead', icon: Target, to: '/leads', how: 'Capture enquiry: contact, WhatsApp, site address, property type, floor plan.' },
+  { key: 'followups', title: 'Follow-ups', icon: MessageSquare, to: '/crm/activities?status=Open', how: 'Open lead → Follow-ups: call status, response, notes, next date.' },
+  { key: 'clients', title: 'Client', icon: Contact, to: '/clients', how: 'Lead → Requirements. Saving creates the customer + design project.' },
+  { key: 'boq', title: 'Estimator', icon: Calculator, to: '/design-projects', how: 'Design project → Estimation: CRE assigns an estimator.' },
+  { key: 'quotes', title: 'Quotation PDF', icon: FileText, to: '/design-projects', how: 'Estimator uploads the Excel-made quotation PDF (v1, v2… kept).' },
+  { key: 'approved', title: 'Approval & Advance', icon: BadgeCheck, to: '/design-projects?stage=Advance Payment Confirmation', how: 'Customer approves → advance recorded → accounts verify.' },
+  { key: 'visits', title: 'Site Visit & Designs', icon: MapPin, to: '/design-projects', how: 'Team visits site, shares measurements; room-wise design versions.' },
   { key: 'projects', title: 'Project Creation', icon: FolderKanban, to: '/projects', how: 'Approved quotation → “Convert to project”. Budget & value auto-filled.' },
   { key: null, title: 'Work Plan', icon: ListChecks, to: '/tasks', how: 'Area-wise tasks, assignees, priorities & dependencies.' },
   { key: null, title: 'Material + Labour', icon: Boxes, to: '/inventory/requests', how: 'Material request → PO → GRN to site. Attendance & work orders.' },
@@ -100,14 +101,14 @@ export default function Workflow() {
         <Card className="h-fit">
           <CardHeader title="Lead funnel" subtitle="Leads by status" />
           <div className="space-y-3 p-5">
-            {['New', 'Contacted', 'Site Visit', 'Design', 'Estimation', 'Quoted', 'Won', 'Lost'].map((st) => {
+            {LEAD_STATUS.map((st) => {
               const v = data.leadStatus.find((x) => x.name === st)?.value || 0;
               const max = Math.max(1, ...data.leadStatus.map((x) => x.value));
               return (
                 <Link key={st} to={`/leads?status=${st}`} className="block">
                   <div className="mb-1 flex justify-between text-xs"><span className="text-slate-600 dark:text-slate-400">{st}</span><b>{v}</b></div>
                   <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div className={cn('h-full rounded-full', st === 'Won' ? 'bg-emerald-500' : st === 'Lost' ? 'bg-red-400' : 'bg-brand-500')} style={{ width: `${(v / max) * 100}%` }} />
+                    <div className={cn('h-full rounded-full', st === 'Converted' ? 'bg-emerald-500' : st === 'Lost' ? 'bg-red-400' : 'bg-brand-500')} style={{ width: `${(v / max) * 100}%` }} />
                   </div>
                 </Link>
               );

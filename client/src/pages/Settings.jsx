@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Building2, KeyRound, UserCircle, Shield } from 'lucide-react';
+import { Building2, KeyRound, UserCircle, Shield, Workflow } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useApi } from '../lib/hooks';
 import { put, errMsg } from '../lib/api';
@@ -14,7 +14,10 @@ function useForm(initial) {
 }
 
 export default function Settings() {
-  const { user, isAdmin, setUser, can } = useAuth();
+  const { user, isAdmin, isSuperAdmin, setUser, can } = useAuth();
+  const { data: rules, refetch: refetchRules } = useApi(isSuperAdmin ? '/journey/settings' : null);
+  const [wf, setWf] = useState(null);
+  useEffect(() => rules && setWf(rules), [rules]);
   const { data: company, refetch } = useApi('/settings');
   const [profile, , bindP] = useForm({ name: user.name, phone: user.phone, designation: user.designation });
   const [pw, setPw, bindPw] = useForm({ currentPassword: '', newPassword: '', confirm: '' });
@@ -84,6 +87,20 @@ export default function Settings() {
             <Field label="Bank details"><Input {...bindC('bankDetails')} /></Field>
             <Field label="Address" className="sm:col-span-2"><Textarea {...bindC('address')} rows={2} /></Field>
             <div className="flex justify-end sm:col-span-2"><Button type="submit" loading={busy === 'c'}>Save company</Button></div>
+          </form>
+        </Card>
+      )}
+
+      {isSuperAdmin && wf && (
+        <Card>
+          <CardHeader title="Workflow rules" subtitle="Conditions before a site visit can be assigned (design workflow)" icon={Workflow} />
+          <form className="space-y-4 p-5" onSubmit={(e) => { e.preventDefault(); run('wf', async () => { await put('/journey/settings', wf); refetchRules(); }, 'Workflow rules saved'); }}>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={wf.requireQuoteApproval} onChange={(e) => setWf((s) => ({ ...s, requireQuoteApproval: e.target.checked }))} /> Customer must approve a quotation</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={wf.requireVerifiedAdvance} onChange={(e) => setWf((s) => ({ ...s, requireVerifiedAdvance: e.target.checked }))} /> A verified advance payment is required</label>
+            <Field label="Minimum verified advance (% of approved amount)" hint="0 = any verified amount" className="max-w-xs">
+              <Input type="number" min="0" max="100" value={wf.minAdvancePercent} disabled={!wf.requireVerifiedAdvance} onChange={(e) => setWf((s) => ({ ...s, minAdvancePercent: e.target.value }))} />
+            </Field>
+            <div className="flex justify-end"><Button type="submit" loading={busy === 'wf'}>Save rules</Button></div>
           </form>
         </Card>
       )}

@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { autoCode, opts, ref } from './plugins.js';
-import { ACTIVITY_TYPES, TICKET_CATEGORIES, TICKET_STATUS, PRIORITIES } from '../config/constants.js';
+import { ACTIVITY_TYPES, TICKET_CATEGORIES, TICKET_STATUS, PRIORITIES, CALL_STATUS, CUSTOMER_RESPONSE } from '../config/constants.js';
 
 /* ---------------- Activity (calls, meetings, follow-ups with a lead / client) ---------------- */
 const activitySchema = new mongoose.Schema(
@@ -11,6 +11,9 @@ const activitySchema = new mongoose.Schema(
     client: ref('Client'),
     quotation: ref('Quotation'),
     date: { type: Date, default: Date.now },
+    callStatus: { type: String, enum: CALL_STATUS },
+    customerResponse: { type: String, enum: CUSTOMER_RESPONSE },
+    // Discussion notes
     outcome: String,
     nextFollowUp: Date,
     nextAction: String,

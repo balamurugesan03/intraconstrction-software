@@ -18,7 +18,24 @@ Production (served under `/cms`): see **[DEPLOY.md](DEPLOY.md)** — live at htt
 Config lives in `server/.env` (copy from `server/.env.example`; **change `JWT_SECRET`**).
 
 
-## Core flow
+## Design workflow (interior CRM)
+
+```
+New Lead → CRE follow-ups → Requirements (creates customer + design project) → Estimator assignment
+→ Quotation PDF upload (made in Excel; v1, v2… never overwritten) → Customer review → Approval
+→ Advance payment recorded → verified by Accounts/Admin → Site visit (multiple designers + supervisors)
+→ Shared room-wise measurements & photos → Room-wise designer assignment → Design PDF versions
+→ Review / revision → Final design approval → Project completion
+```
+
+- **Pages:** Workflow Dashboard (`/crm-dashboard`), Design Projects (`/design-projects/:id` with tabs for requirements, estimation, approval & advance, site visits, measurements, designs, documents, activity), Lead workspace (`/leads/:id`), My Work (mobile-first home for estimators, designers, supervisors).
+- **Rules:** stages cannot be skipped; each action checks the role (`WORKFLOW_ACTIONS` in `server/src/config/permissions.js`) and the person’s assignment. Site-visit conditions (quotation approved, verified advance ≥ X %) are set by the Super Admin in Settings → Workflow rules. The Super Admin can override a stage with a mandatory reason.
+- **History:** every change is in the project activity timeline (`AuditLog`, with previous → new values); quotations, design versions, measurements and documents are versioned, never overwritten.
+- **Notifications:** stored in-app notifications for assignments, uploads, approvals, revisions + live deadline alerts.
+- **API:** `server/src/routes/journey.routes.js` · models in `server/src/models/journey.js` · existing lead statuses are migrated automatically on server start (`services/migrate.js`).
+- **Backups:** `deploy/backup.sh` (MongoDB dump + uploads, 14-day retention; cron example inside).
+
+## Core flow (construction ERP)
 
 ```
 Lead → Client → Site Visit → BOQ → Quotation → Client Approval → Project → Work Plan

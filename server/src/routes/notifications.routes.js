@@ -4,9 +4,10 @@ import { visibleProjectIds } from '../services/scope.js';
 import { stockLevels } from '../services/stock.js';
 import {
   Task, Bill, Material, Project, Quotation, Room, MaterialRequest, PurchaseOrder, Lead, Measurement, Activity, Ticket, Employee, Leave,
-  Payroll,
+  Payroll, Notification, EstimatorAssignment, DesignTask, SiteVisit,
 } from '../models/index.js';
-import { startOfDay, addDays, endOfDay } from '../utils/helpers.js';
+import { startOfDay, addDays, endOfDay, isValidId } from '../utils/helpers.js';
+import { LEAD_CLOSED } from '../config/constants.js';
 
 const router = express.Router();
 const money = (n) => `₹${Math.round(n).toLocaleString('en-IN')}`;
@@ -145,10 +146,10 @@ router.get('/notifications', async (req, res) => {
 
   if (can('leads')) {
     jobs.push(
-      Lead.find({ status: { $nin: ['Won', 'Lost'] }, followUpDate: { $lte: endOfDay(today) } }).lean()
+      Lead.find({ status: { $nin: LEAD_CLOSED }, followUpDate: { $lte: endOfDay(today) } }).lean()
         .then((rows) => rows.forEach((l) => push({
           type: 'lead', ref: l._id, severity: 'medium', category: 'Client follow-up',
-          title: `Follow up with ${l.name}`, message: `${l.code} · ${l.status} · ${l.phone}`, date: l.followUpDate, link: '/leads',
+          title: `Follow up with ${l.name}`, message: `${l.code} · ${l.status} · ${l.phone}`, date: l.followUpDate, link: `/leads/${l._id}`,
         }))),
     );
   }
@@ -226,10 +227,55 @@ router.get('/notifications', async (req, res) => {
     );
   }
 
+  // Design workflow: my deadlines (estimations, room designs) and today's site visits
+  const soon = endOfDay(addDays(today, 2));
+  const projLink = (p, tab) => `/design-projects/${p?._id}?tab=${tab}`;
+  jobs.push(
+    EstimatorAssignment.find({ estimator: u._id, status: { $in: ['Pending', 'In Progress'] }, dueDate: { $lte: soon } }).populate('project', 'name code').lean()
+      .then((rows) => rows.forEach((a) => {
+        const late = a.dueDate < today;
+        push({
+          type: 'estimation-due', ref: a._id, severity: late ? 'high' : 'medium', category: 'Deadline',
+          title: `${late ? 'Overdue' : 'Due soon'}: estimation for ${a.project?.name}`, message: `${a.code} · ${a.status}`, date: a.dueDate, link: projLink(a.project, 'estimation'),
+        });
+      })),
+    DesignTask.find({ designer: u._id, status: { $ne: 'Completed' }, dueDate: { $lte: soon } }).populate('project', 'name code').populate('room', 'name').lean()
+      .then((rows) => rows.forEach((t) => {
+        const late = t.dueDate < today;
+        push({
+          type: 'design-due', ref: t._id, severity: late ? 'high' : 'medium', category: 'Deadline',
+          title: `${late ? 'Overdue' : 'Due soon'}: ${t.room?.name} design`, message: `${t.project?.name} · ${t.status}`, date: t.dueDate, link: projLink(t.project, 'designs'),
+        });
+      })),
+    SiteVisit.find({ project: { $ne: null }, $or: [{ designers: u._id }, { supervisors: u._id }], status: { $in: ['Assigned', 'Accepted', 'Scheduled'] }, date: { $lte: endOfDay(addDays(today, 1)) } })
+      .populate('project', 'name code').lean()
+      .then((rows) => rows.forEach((v) => push({
+        type: 'visit-due', ref: v._id, severity: v.date < today ? 'high' : 'medium', category: 'Site visit',
+        title: `${v.date < today ? 'Pending' : 'Upcoming'} site visit: ${v.project?.name}`, message: `${v.code} · ${v.date.toISOString().slice(0, 10)}${v.time ? ` ${v.time}` : ''} · ${v.status}`,
+        date: v.date, link: projLink(v.project, 'visits'),
+      }))),
+  );
+
   await Promise.all(jobs);
   const rank = { high: 0, medium: 1, low: 2 };
   out.sort((a, b) => rank[a.severity] - rank[b.severity] || new Date(a.date) - new Date(b.date));
-  res.json({ items: out, total: out.length });
+  // Stored notifications (assignments, uploads, approvals) — newest first, unread on top
+  const stored = await Notification.find({ user: u._id }).populate('by', 'name').sort('read -createdAt').limit(100).lean();
+  const unread = stored.filter((n) => !n.read).length;
+  res.json({
+    items: out, total: out.length,
+    inbox: stored.map((n) => ({ ...n, id: String(n._id), stored: true, date: n.createdAt, category: n.type })), unread,
+  });
+});
+
+router.post('/notifications/read-all', async (req, res) => {
+  await Notification.updateMany({ user: req.user._id, read: false }, { read: true });
+  res.json({ ok: true });
+});
+
+router.post('/notifications/:id/read', async (req, res) => {
+  if (isValidId(req.params.id)) await Notification.updateOne({ _id: req.params.id, user: req.user._id }, { read: true });
+  res.json({ ok: true });
 });
 
 export default router;

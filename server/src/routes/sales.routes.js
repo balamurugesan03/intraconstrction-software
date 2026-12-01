@@ -4,17 +4,17 @@ import { guard, allowRoles } from '../middleware/auth.js';
 import { scopes } from '../services/scope.js';
 import { projectFinancials, totalsOf } from '../services/finance.js';
 import { Lead, Client, SiteVisit, Boq, Quotation, Project, Activity, Ticket, Bill } from '../models/index.js';
-import { LEAD_STATUS } from '../config/constants.js';
+import { LEAD_STATUS, LEAD_CLOSED } from '../config/constants.js';
 import { ApiError, round2, isValidId } from '../utils/helpers.js';
 
 const router = express.Router();
 const P = (path, select = 'name code') => ({ path, select });
 
-/** Moves a lead forward in the funnel (never backwards, never out of Won/Lost). */
+/** Moves a lead forward in the funnel (never backwards, never out of Converted/Lost). Used by the itemised BOQ/quotation flow. */
 export async function advanceLead({ lead, client }, status) {
   const doc = lead ? await Lead.findById(lead) : client ? await Lead.findOne({ client }) : null;
-  if (!doc || ['Won', 'Lost'].includes(doc.status)) return;
-  if (status === 'Won' || LEAD_STATUS.indexOf(status) > LEAD_STATUS.indexOf(doc.status)) {
+  if (!doc || LEAD_CLOSED.includes(doc.status)) return;
+  if (status === 'Converted' || LEAD_STATUS.indexOf(status) > LEAD_STATUS.indexOf(doc.status)) {
     doc.status = status;
     await doc.save();
   }
@@ -44,7 +44,7 @@ router.use(
           notes: lead.requirement,
         });
         lead.client = client._id;
-        if (lead.status === 'New') lead.status = 'Contacted';
+        if (lead.status === 'New Lead') lead.status = 'Contacted';
         await lead.save();
         // Earlier calls / meetings now belong to the client's history too
         await Activity.updateMany({ lead: lead._id, client: null }, { client: client._id });
@@ -124,7 +124,6 @@ router.use(
         if (lead && !doc.address) doc.address = lead.location;
       }
     },
-    afterSave: (doc) => advanceLead(doc, 'Site Visit'),
   }),
 );
 
@@ -144,7 +143,6 @@ router.use(
       }
       if (doc.lead && !doc.client) doc.client = (await Lead.findById(doc.lead).lean())?.client;
     },
-    afterSave: (doc) => advanceLead(doc, 'Estimation'),
     extend: (r, { findScoped }) => {
       // BOQ -> Quotation: rates carry the profit margin, overheads become a lump-sum line.
       r.post('/:id/quotation', async (req, res) => {
@@ -175,7 +173,7 @@ router.use(
         });
         boq.status = 'Final';
         await boq.save();
-        await advanceLead(boq, 'Quoted');
+        await advanceLead(boq, 'Quotation Prepared');
         res.status(201).json(q);
       });
     },
@@ -193,7 +191,7 @@ router.post('/quotations/:id/respond', allowRoles('Client', 'Project Manager', '
   q.status = action === 'approve' ? 'Approved' : 'Rejected';
   if (notes) q.notes = [q.notes, `${req.user.name}: ${notes}`].filter(Boolean).join('\n');
   await q.save();
-  if (q.status === 'Rejected') await advanceLead(q, 'Quoted');
+  if (q.status === 'Rejected') await advanceLead(q, 'Negotiation');
   res.json(q);
 });
 
@@ -210,7 +208,7 @@ router.use(
         throw new ApiError(400, 'Converted quotations are locked. Create a revision instead.');
       }
     },
-    afterSave: (doc) => advanceLead(doc, 'Quoted'),
+    afterSave: (doc) => advanceLead(doc, doc.status === 'Draft' ? 'Quotation Prepared' : 'Quotation Sent'),
     extend: (r, { findScoped }) => {
       r.post('/:id/send', async (req, res) => {
         const q = await findScoped(req);
@@ -261,7 +259,7 @@ router.use(
           boq.project = project._id;
           await boq.save();
         }
-        await advanceLead(q, 'Won');
+        await advanceLead(q, 'Converted');
         res.status(201).json(project);
       });
     },

@@ -4,6 +4,8 @@ import { guard } from '../middleware/auth.js';
 import { scopes } from '../services/scope.js';
 import { Activity, Ticket, Lead, Project, Quotation, Task } from '../models/index.js';
 import { ApiError, endOfDay } from '../utils/helpers.js';
+import { LEAD_CLOSED } from '../config/constants.js';
+import { audit } from '../services/journey.js';
 
 const router = express.Router();
 const P = (path, select = 'name code') => ({ path, select });
@@ -31,10 +33,18 @@ router.use(
       await Activity.updateMany({ ...(doc.lead ? { lead: doc.lead } : { client: doc.client }), _id: { $ne: doc._id }, status: 'Open' }, { status: 'Done' });
       // ...and drives the lead's next follow-up date
       const lead = doc.lead ? await Lead.findById(doc.lead) : await Lead.findOne({ client: doc.client });
-      if (!lead || ['Won', 'Lost'].includes(lead.status)) return;
+      if (!lead || LEAD_CLOSED.includes(lead.status)) return;
+      const from = lead.status;
       lead.followUpDate = doc.nextFollowUp || undefined;
-      if (lead.status === 'New') lead.status = 'Contacted';
+      // New Lead -> Contacted; a pending next follow-up before requirements are collected -> Follow-up Pending
+      if (lead.status === 'New Lead') lead.status = 'Contacted';
+      if (doc.nextFollowUp && lead.status === 'Contacted') lead.status = 'Follow-up Pending';
+      else if (!doc.nextFollowUp && lead.status === 'Follow-up Pending') lead.status = 'Contacted';
       await lead.save();
+      await audit(_req, {
+        lead: lead._id, project: lead.project, action: `Follow-up logged (${doc.type}${doc.callStatus ? ` · ${doc.callStatus}` : ''})`, entity: 'Activity', entityId: doc._id,
+        ...(from !== lead.status && { field: 'status', from, to: lead.status }), note: doc.outcome || doc.subject,
+      });
     },
   }),
 );
