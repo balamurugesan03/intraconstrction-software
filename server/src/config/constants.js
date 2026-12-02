@@ -2,7 +2,7 @@ export const PROJECT_TYPES = ['Construction', 'Interior', 'Renovation'];
 export const LEAD_SOURCES = ['Walk-in', 'Referral', 'Website', 'Social Media', 'Advertisement', 'Other'];
 export const LEAD_STATUS = [
   'New Lead', 'Contacted', 'Follow-up Pending', 'Requirements Collected', 'Estimator Assigned',
-  'Quotation Prepared', 'Quotation Sent', 'Negotiation', 'Converted', 'Lost',
+  'Quotation Prepared', 'Quotation Sent', 'Negotiation', 'Designing', 'Converted', 'Lost',
 ];
 /** Lead statuses after which the lead is closed (no more follow-ups). */
 export const LEAD_CLOSED = ['Converted', 'Lost'];

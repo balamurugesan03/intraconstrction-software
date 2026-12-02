@@ -2,7 +2,7 @@ export const PROJECT_TYPES = ['Construction', 'Interior', 'Renovation'];
 export const LEAD_SOURCES = ['Walk-in', 'Referral', 'Website', 'Social Media', 'Advertisement', 'Other'];
 export const LEAD_STATUS = [
   'New Lead', 'Contacted', 'Follow-up Pending', 'Requirements Collected', 'Estimator Assigned',
-  'Quotation Prepared', 'Quotation Sent', 'Negotiation', 'Converted', 'Lost',
+  'Quotation Prepared', 'Quotation Sent', 'Negotiation', 'Designing', 'Converted', 'Lost',
 ];
 export const LEAD_CLOSED = ['Converted', 'Lost'];
 export const SITE_VISIT_STATUS = ['Assigned', 'Accepted', 'Scheduled', 'In Progress', 'Measurements Completed', 'Pending Review', 'Completed', 'Cancelled'];
@@ -54,7 +54,7 @@ export const STATUS_TONE = {
   New: 'blue', Draft: 'slate', Pending: 'amber', Approved: 'green', Rejected: 'red', Cancelled: 'slate', Closed: 'slate',
   // leads
   'New Lead': 'blue', Contacted: 'indigo', 'Follow-up Pending': 'amber', 'Requirements Collected': 'violet', 'Estimator Assigned': 'cyan',
-  'Quotation Prepared': 'brand', 'Quotation Sent': 'blue', Negotiation: 'amber', Converted: 'green', Lost: 'red',
+  'Quotation Prepared': 'brand', 'Quotation Sent': 'blue', Negotiation: 'amber', Designing: 'violet', Converted: 'green', Lost: 'red',
   Assigned: 'blue', Accepted: 'indigo', 'Measurements Completed': 'cyan', 'Pending Review': 'amber',
   Scheduled: 'blue', Completed: 'green', Final: 'green',
   // quotations
